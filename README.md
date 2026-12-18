@@ -13,11 +13,13 @@ A fast, lightweight web application that converts Mongolian words written in Eng
 
 ## Run Locally
 
-Open `index.html` directly in your browser, or run a local server:
+Start a local static server from the project folder:
 
 ```bash
 npm run dev
 ```
+
+Then open `http://localhost:3000` in your browser.
 
 ## Run Tests
 

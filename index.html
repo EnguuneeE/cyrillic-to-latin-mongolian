@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="mn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Монгол Галиг — Mongolian Latin to Cyrillic</title>
+    <meta
+      name="description"
+      content="Instantly convert Mongolian written in English (Latin) letters into accurate Mongolian Cyrillic with vowel harmony and one-click word variants."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231d4ed8'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='32'>ӨҮ</text></svg>"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">ӨҮ</div>
+          <div>
+            <h1 class="brand-title">Монгол Галиг</h1>
+            <p class="brand-subtitle">Mongolian Latin &harr; Cyrillic Converter</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button
+            type="button"
+            id="guideToggleBtn"
+            class="icon-btn"
+            aria-expanded="false"
+            aria-controls="guideDrawer"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            </svg>
+            <span>Letter Guide</span>
+          </button>
+
+          <button
+            type="button"
+            id="themeToggleBtn"
+            class="icon-btn"
+            aria-label="Toggle dark mode"
+            title="Toggle light/dark theme"
+          >
+            <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- Mode & Options Toolbar -->
+        <section class="toolbar" aria-label="Translation direction and options">
+          <div class="direction-bar">
+            <span id="sourceLangBadge" class="lang-badge lang-badge--active">English Letters (Latin)</span>
+            <button
+              type="button"
+              id="swapDirectionBtn"
+              class="swap-btn"
+              title="Swap direction and text"
+              aria-label="Swap Latin and Cyrillic direction"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m16 3 4 4-4 4" />
+                <path d="M20 7H4" />
+                <path d="m8 21-4-4 4-4" />
+                <path d="M4 17h16" />
+              </svg>
+            </button>
+            <span id="targetLangBadge" class="lang-badge">Монгол Кирилл (Cyrillic)</span>
+          </div>
+
+          <div class="options-bar">
+            <label class="toggle-chip" id="shorthandWrap" title="Expand common chat abbreviations like sn bnu → сайн байна уу">
+              <input type="checkbox" id="shorthandToggle" checked />
+              <span>Chat shorthand <code>sn bnu</code></span>
+            </label>
+
+            <label class="toggle-chip" id="plainAsciiWrap" title="Use plain ASCII letters (o/u/h) instead of ö/ü/kh" hidden>
+              <input type="checkbox" id="plainAsciiToggle" />
+              <span>Plain ASCII (<code>o/u</code>)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Dual Pane Workspace -->
+        <section class="workspace-card" aria-label="Converter workspace">
+          <!-- Input Pane -->
+          <div class="pane pane--input">
+            <div class="pane-header">
+              <label for="sourceInput" id="inputLabel" class="pane-label">Latin Input</label>
+              <div class="quick-keys" id="quickKeys" aria-label="Special letter shortcuts">
+                <button type="button" class="key-pill" data-insert="o'" title="Insert ө">o' &rarr; ө</button>
+                <button type="button" class="key-pill" data-insert="u'" title="Insert ү">u' &rarr; ү</button>
+                <button type="button" class="key-pill" data-insert="'" title="Insert soft sign ь">' &rarr; ь</button>
+                <button type="button" class="key-pill" data-insert='"' title="Insert hard sign ъ">" &rarr; ъ</button>
+              </div>
+            </div>
+
+            <textarea
+              id="sourceInput"
+              class="editor-textarea"
+              placeholder="Type Mongolian in English letters...&#10;e.g. Sain baina uu? Bi mongol hun."
+              spellcheck="false"
+              autocomplete="off"
+              autofocus
+            ></textarea>
+
+            <div class="pane-footer">
+              <span id="statsText" class="meta-text">0 words &middot; 0 chars</span>
+              <div class="pane-actions">
+                <button type="button" id="pasteBtn" class="ghost-btn">Paste</button>
+                <button type="button" id="clearBtn" class="ghost-btn">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Output Pane -->
+          <div class="pane pane--output">
+            <div class="pane-header">
+              <span id="outputLabel" class="pane-label">Cyrillic Output</span>
+              <span id="variantHint" class="hint-pill" hidden>
+                Click underlined words to change variant
+              </span>
+            </div>
+
+            <div
+              id="outputDisplay"
+              class="output-display"
+              role="region"
+              aria-live="polite"
+              aria-label="Converted text"
+            >
+              <span class="output-placeholder">Кирилл үсгээр энд харагдана...</span>
+            </div>
+
+            <div class="pane-footer">
+              <span id="shortcutHint" class="meta-text">Tip: Ctrl + Enter to copy</span>
+              <div class="pane-actions">
+                <button type="button" id="saveHistoryBtn" class="ghost-btn" title="Save to recent history">
+                  Save
+                </button>
+                <button type="button" id="copyBtn" class="primary-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                  </svg>
+                  <span id="copyBtnText">Copy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Example Phrases -->
+        <section class="examples-strip" aria-label="Sample phrases">
+          <span class="strip-label">Try examples:</span>
+          <div class="chip-list" id="exampleChips">
+            <button type="button" class="example-chip" data-text="Sain baina uu?">Sain baina uu?</button>
+            <button type="button" class="example-chip" data-text="Bi mongol hun, Ulaanbaatart amidardag.">
+              Bi mongol hun, Ulaanbaatart amidardag.
+            </button>
+            <button type="button" class="example-chip" data-text="Onoodor odor saihan baina shuu!">
+              Onoodor odor saihan baina shuu!
+            </button>
+            <button type="button" class="example-chip" data-text="Sn bnu, ymar bna daa?">
+              Sn bnu, ymar bna daa?
+            </button>
+            <button type="button" class="example-chip" data-text="Bayarlalaa, amjilt husye!">
+              Bayarlalaa, amjilt husye!
+            </button>
+          </div>
+        </section>
+
+        <!-- Collapsible Letter Guide -->
+        <section id="guideDrawer" class="card-section" hidden>
+          <div class="section-header">
+            <h2>Mongolian Galig Typing Guide</h2>
+            <p>Combine English letters for special Mongolian Cyrillic sounds. Vowel harmony automatically picks <strong>ө/ү</strong> when possible.</p>
+          </div>
+          <div class="guide-grid">
+            <div class="guide-item"><code>sh</code><span>ш</span></div>
+            <div class="guide-item"><code>ch</code><span>ч</span></div>
+            <div class="guide-item"><code>ts / c</code><span>ц</span></div>
+            <div class="guide-item"><code>kh / h / x</code><span>х</span></div>
+            <div class="guide-item"><code>j / zh</code><span>ж</span></div>
+            <div class="guide-item"><code>ya</code><span>я</span></div>
+            <div class="guide-item"><code>yo</code><span>ё</span></div>
+            <div class="guide-item"><code>yu</code><span>ю</span></div>
+            <div class="guide-item"><code>ye</code><span>е</span></div>
+            <div class="guide-item"><code>e</code><span>э</span></div>
+            <div class="guide-item"><code>o' / ö</code><span>ө</span></div>
+            <div class="guide-item"><code>u' / ü</code><span>ү</span></div>
+            <div class="guide-item"><code>v / w</code><span>в</span></div>
+            <div class="guide-item"><code>y</code><span>ы / й</span></div>
+            <div class="guide-item"><code>'</code><span>ь (зөөлний тэмдэг)</span></div>
+            <div class="guide-item"><code>"</code><span>ъ (хатуугийн тэмдэг)</span></div>
+          </div>
+        </section>
+
+        <!-- Recent History -->
+        <section id="historySection" class="card-section" hidden>
+          <div class="section-header section-header--row">
+            <h2>Recent Conversions</h2>
+            <button type="button" id="clearHistoryBtn" class="ghost-btn">Clear all</button>
+          </div>
+          <ul id="historyList" class="history-list"></ul>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>Built for effortless Mongolian typing &middot; Works offline right in your browser</p>
+      </footer>
+    </div>
+
+    <!-- Floating Variant Picker Popover -->
+    <div id="variantPopover" class="variant-popover" role="listbox" hidden></div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

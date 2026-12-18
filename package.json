@@ -1,0 +1,18 @@
+{
+  "name": "latin-to-cyrillic-mn",
+  "version": "1.0.0",
+  "description": "Mongolian Latin (Galig) to Cyrillic transliterator web app",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/transliterator.test.mjs",
+    "dev": "npx --yes serve . -l 3000"
+  },
+  "keywords": [
+    "mongolian",
+    "cyrillic",
+    "latin",
+    "transliteration",
+    "galig"
+  ],
+  "license": "MIT"
+}

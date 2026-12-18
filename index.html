@@ -16,9 +16,11 @@
     />
     <link rel="icon" type="image/png" href="./assets/logo.png" />
     <link rel="apple-touch-icon" href="./assets/logo.png" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=4" />
   </head>
   <body>
+    <div class="top-accent-line" aria-hidden="true"></div>
+
     <div class="app-shell">
       <header class="topbar">
         <div class="brand">
@@ -44,7 +46,10 @@
             aria-expanded="false"
             aria-controls="guideDrawer"
           >
-            Guide
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            </svg>
+            <span>Letter Guide</span>
           </button>
 
           <button
@@ -66,11 +71,11 @@
       </header>
 
       <main class="main-content">
-        <!-- Unified Translator Surface -->
-        <section class="translator-card" aria-label="Converter workspace">
-          <!-- Integrated Language Bar -->
-          <div class="card-topbar">
-            <div class="card-topbar-side">
+        <!-- Flat Sharp-Edged Translator Surface -->
+        <section class="translator-surface" aria-label="Converter workspace">
+          <!-- Language Bar -->
+          <div class="surface-topbar">
+            <div class="surface-topbar-side">
               <span id="sourceLangBadge" class="lang-label lang-label--active">English Letters (Latin)</span>
               <span id="inputLabel" class="sr-only">Latin Input</span>
               <div class="quick-keys" id="quickKeys" aria-label="Special letter shortcuts">
@@ -96,7 +101,7 @@
               </svg>
             </button>
 
-            <div class="card-topbar-side card-topbar-side--right">
+            <div class="surface-topbar-side surface-topbar-side--right">
               <span id="targetLangBadge" class="lang-label">Монгол Кирилл (Cyrillic)</span>
               <span id="outputLabel" class="sr-only">Cyrillic Output</span>
               <span id="variantHint" class="status-hint" hidden></span>
@@ -143,7 +148,7 @@
                   </button>
                   <button type="button" id="copyBtn" class="primary-btn">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <rect width="14" height="14" x="8" y="8" rx="1.5" ry="1.5" />
                       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                     </svg>
                     <span id="copyBtnText">Copy</span>
@@ -153,8 +158,8 @@
             </div>
           </div>
 
-          <!-- Subtle Bottom Controls Bar -->
-          <div class="card-subbar">
+          <!-- Bottom Controls Bar -->
+          <div class="surface-subbar">
             <div class="switches-group">
               <label class="switch-control" id="typoFixWrap" title="Auto-fix common typos like bayarlaa → баярлалаа, medku → мэдэхгүй">
                 <input type="checkbox" id="typoFixToggle" checked />
@@ -188,7 +193,7 @@
         <!-- Collapsible Letter Guide -->
         <section id="guideDrawer" class="panel-section" hidden>
           <div class="panel-header">
-            <h2>Typing Guide</h2>
+            <h2>Letter Guide</h2>
             <p>Click any mapping to insert it at your cursor.</p>
           </div>
           <div class="guide-grid" id="guideGrid">
@@ -228,6 +233,6 @@
     <!-- Toast Notification -->
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="./src/app.js"></script>
+    <script type="module" src="./src/app.js?v=4"></script>
   </body>
 </html>

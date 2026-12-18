@@ -2,6 +2,18 @@ import {
   latinToCyrillicTokens,
   cyrillicToLatinTokens,
 } from "./transliterator.js";
+import {
+  parseGoogleDocId,
+  loadSavedDocsConfig,
+  saveDocsConfig,
+  isSignedIn,
+  signInWithGoogle,
+  signOutGoogle,
+  appendToGoogleDoc,
+  createGoogleDocWithText,
+  importFromGoogleDoc,
+  downloadAsDocFile,
+} from "./googleDocs.js";
 
 const HISTORY_KEY = "mn_galig_history_v1";
 const THEME_KEY = "mn_galig_theme_v1";
@@ -37,6 +49,23 @@ const clearBtn = document.getElementById("clearBtn");
 const copyBtn = document.getElementById("copyBtn");
 const copyBtnText = document.getElementById("copyBtnText");
 const saveHistoryBtn = document.getElementById("saveHistoryBtn");
+const sendToDocsBtn = document.getElementById("sendToDocsBtn");
+const sendToDocsText = document.getElementById("sendToDocsText");
+
+const docsToggleBtn = document.getElementById("docsToggleBtn");
+const docsDrawer = document.getElementById("docsDrawer");
+const docsStatusDot = document.getElementById("docsStatusDot");
+const openConnectedDocLink = document.getElementById("openConnectedDocLink");
+const quickOpenDocsBtn = document.getElementById("quickOpenDocsBtn");
+const downloadDocBtn = document.getElementById("downloadDocBtn");
+const docsUrlInput = document.getElementById("docsUrlInput");
+const docsClientIdInput = document.getElementById("docsClientIdInput");
+const docsConnectBtn = document.getElementById("docsConnectBtn");
+const docsDisconnectBtn = document.getElementById("docsDisconnectBtn");
+const docsImportBtn = document.getElementById("docsImportBtn");
+const docsPushBtn = document.getElementById("docsPushBtn");
+const docsStatusMsg = document.getElementById("docsStatusMsg");
+const currentOriginCode = document.getElementById("currentOriginCode");
 
 const exampleChips = document.getElementById("exampleChips");
 const guideToggleBtn = document.getElementById("guideToggleBtn");
@@ -291,34 +320,119 @@ function renderOutputTokens() {
   outputDisplay.innerHTML = "";
   const fragment = document.createDocumentFragment();
 
+  // Group tokens into lines so users can click any line to copy it directly
+  const lines = [[]];
   state.tokens.forEach((token, idx) => {
-    if (token.type === "word" && token.alternatives.length > 1) {
-      const span = document.createElement("span");
-      span.className = "word-token word-token--ambiguous";
-      span.textContent = token.text;
-      span.tabIndex = 0;
-      span.role = "button";
-      span.title = token.autoFixed
-        ? `Auto-fixed from "${token.source}" · Click to pick: ${token.alternatives.join(" / ")}`
-        : `Variants: ${token.alternatives.join(" / ")}`;
-      span.dataset.tokenIndex = String(idx);
-
-      span.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openPopover(idx, span);
-      });
-
-      span.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openPopover(idx, span);
+    if (token.type === "other" && token.text.includes("\n")) {
+      const parts = token.text.split("\n");
+      parts.forEach((part, partIdx) => {
+        if (part) {
+          lines[lines.length - 1].push({ token, idx, overrideText: part });
+        }
+        if (partIdx < parts.length - 1) {
+          lines.push([]);
         }
       });
-
-      fragment.appendChild(span);
     } else {
-      fragment.appendChild(document.createTextNode(token.text));
+      lines[lines.length - 1].push({ token, idx, overrideText: null });
     }
+  });
+
+  const signedIn = isSignedIn();
+
+  lines.forEach((lineItems) => {
+    const lineText = lineItems
+      .map((item) => (item.overrideText !== null ? item.overrideText : item.token.text))
+      .join("");
+
+    const lineDiv = document.createElement("div");
+    lineDiv.className = lineText.trim() ? "output-line output-line--copyable" : "output-line output-line--empty";
+
+    if (!lineItems.length) {
+      lineDiv.appendChild(document.createElement("br"));
+      fragment.appendChild(lineDiv);
+      return;
+    }
+
+    const textWrap = document.createElement("span");
+    textWrap.className = "output-line-text";
+
+    lineItems.forEach(({ token, idx, overrideText }) => {
+      if (overrideText === null && token.type === "word" && token.alternatives.length > 1) {
+        const span = document.createElement("span");
+        span.className = "word-token word-token--ambiguous";
+        span.textContent = token.text;
+        span.tabIndex = 0;
+        span.role = "button";
+        span.title = token.autoFixed
+          ? `Auto-fixed from "${token.source}" · Click to pick: ${token.alternatives.join(" / ")}`
+          : `Variants: ${token.alternatives.join(" / ")}`;
+        span.dataset.tokenIndex = String(idx);
+
+        span.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openPopover(idx, span);
+        });
+
+        span.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            openPopover(idx, span);
+          }
+        });
+
+        textWrap.appendChild(span);
+      } else {
+        textWrap.appendChild(
+          document.createTextNode(overrideText !== null ? overrideText : token.text)
+        );
+      }
+    });
+
+    lineDiv.appendChild(textWrap);
+
+    if (lineText.trim()) {
+      const actionsSpan = document.createElement("span");
+      actionsSpan.className = "line-actions";
+
+      const copyTag = document.createElement("span");
+      copyTag.className = "line-copy-tag";
+      copyTag.textContent = "Copy";
+      actionsSpan.appendChild(copyTag);
+
+      if (signedIn) {
+        const sendLineBtn = document.createElement("button");
+        sendLineBtn.type = "button";
+        sendLineBtn.className = "line-send-btn";
+        sendLineBtn.title = "Insert this line into your Google Doc";
+        sendLineBtn.textContent = "Docs ↗";
+        sendLineBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          sendTextToConnectedDoc(lineText.trim());
+        });
+        actionsSpan.appendChild(sendLineBtn);
+      }
+
+      lineDiv.appendChild(actionsSpan);
+      lineDiv.title = "Click line to copy";
+
+      lineDiv.addEventListener("click", async () => {
+        // Do not hijack click if user is dragging to highlight text
+        const selection = window.getSelection()?.toString();
+        if (selection && selection.length > 0) return;
+
+        await copyTextToClipboard(lineText.trim());
+        lineDiv.classList.add("output-line--copied");
+        copyTag.textContent = "Copied";
+        setTimeout(() => {
+          lineDiv.classList.remove("output-line--copied");
+          copyTag.textContent = "Copy";
+        }, 900);
+      });
+    }
+
+    fragment.appendChild(lineDiv);
   });
 
   outputDisplay.appendChild(fragment);
@@ -577,7 +691,193 @@ typoFixToggle.addEventListener("change", convertAndRender);
 shorthandToggle.addEventListener("change", convertAndRender);
 plainAsciiToggle.addEventListener("change", convertAndRender);
 
+// Google Docs Integration
+function setDocsStatus(message, isError = false) {
+  if (!message) {
+    docsStatusMsg.hidden = true;
+    return;
+  }
+  docsStatusMsg.textContent = message;
+  docsStatusMsg.classList.toggle("docs-status--error", isError);
+  docsStatusMsg.hidden = false;
+}
+
+function updateDocsUiState() {
+  const connected = isSignedIn();
+  docsStatusDot.hidden = !connected;
+  docsDisconnectBtn.hidden = !connected;
+  docsConnectBtn.textContent = connected ? "Reconnect" : "Connect Google";
+  docsPushBtn.disabled = !connected;
+  docsImportBtn.disabled = !connected || !parseGoogleDocId(docsUrlInput.value);
+  sendToDocsText.textContent = connected ? "Insert to Doc" : "Send to Docs";
+
+  const docId = parseGoogleDocId(docsUrlInput.value);
+  if (docId) {
+    openConnectedDocLink.href = `https://docs.google.com/document/d/${docId}/edit`;
+    openConnectedDocLink.hidden = false;
+  } else {
+    openConnectedDocLink.hidden = true;
+  }
+}
+
+async function sendTextToConnectedDoc(textToSend) {
+  const output = (textToSend ?? getOutputText()).trim();
+  if (!output) {
+    showToast("Type something first");
+    return;
+  }
+
+  if (!isSignedIn()) {
+    await copyTextToClipboard(output);
+    docsDrawer.hidden = false;
+    docsToggleBtn.setAttribute("aria-expanded", "true");
+    docsDrawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    showToast("Copied — open a Doc or connect Google below");
+    return;
+  }
+
+  const prevLabel = sendToDocsText.textContent;
+  sendToDocsBtn.disabled = true;
+  docsPushBtn.disabled = true;
+  sendToDocsText.textContent = "Sending...";
+
+  try {
+    const existingDocId = parseGoogleDocId(docsUrlInput.value);
+    let result;
+    if (existingDocId) {
+      result = await appendToGoogleDoc(existingDocId, output);
+      setDocsStatus(`Inserted into "${result.title}".`);
+    } else {
+      result = await createGoogleDocWithText("", output);
+      docsUrlInput.value = result.url;
+      saveDocsConfig({ docUrl: result.url });
+      setDocsStatus(`Created "${result.title}" and inserted your text.`);
+    }
+
+    addToHistory(sourceInput.value, getOutputText(), state.direction);
+    updateDocsUiState();
+    sendToDocsText.textContent = "Sent ✓";
+    showToast("Inserted into Google Doc");
+    setTimeout(() => {
+      sendToDocsText.textContent = isSignedIn() ? "Insert to Doc" : prevLabel;
+    }, 1600);
+  } catch (err) {
+    setDocsStatus(err.message || "Failed to send to Google Docs.", true);
+    showToast("Google Docs error");
+    updateDocsUiState();
+  } finally {
+    sendToDocsBtn.disabled = false;
+    docsPushBtn.disabled = !isSignedIn();
+  }
+}
+
+docsToggleBtn.addEventListener("click", () => {
+  const isHidden = docsDrawer.hidden;
+  docsDrawer.hidden = !isHidden;
+  docsToggleBtn.setAttribute("aria-expanded", String(isHidden));
+});
+
+sendToDocsBtn.addEventListener("click", () => sendTextToConnectedDoc());
+docsPushBtn.addEventListener("click", () => sendTextToConnectedDoc());
+
+quickOpenDocsBtn.addEventListener("click", async () => {
+  const output = getOutputText().trim();
+  if (!output) {
+    showToast("Type something first");
+    return;
+  }
+  await copyTextToClipboard(output);
+  addToHistory(sourceInput.value, output, state.direction);
+  window.open("https://docs.google.com/document/create", "_blank", "noopener");
+  showToast("Copied! Press Ctrl+V in your new Google Doc");
+});
+
+downloadDocBtn.addEventListener("click", () => {
+  const output = getOutputText().trim();
+  if (!output) {
+    showToast("Type something first");
+    return;
+  }
+  downloadAsDocFile(output);
+  addToHistory(sourceInput.value, output, state.direction);
+  showToast("Downloaded mongol-galig.doc");
+});
+
+docsClientIdInput.addEventListener("input", () => {
+  saveDocsConfig({ clientId: docsClientIdInput.value });
+});
+
+docsUrlInput.addEventListener("input", () => {
+  saveDocsConfig({ docUrl: docsUrlInput.value });
+  updateDocsUiState();
+});
+
+docsConnectBtn.addEventListener("click", async () => {
+  const clientId = docsClientIdInput.value.trim();
+  if (!clientId) {
+    setDocsStatus("Paste your Google OAuth Client ID first (see setup guide below).", true);
+    docsClientIdInput.focus();
+    return;
+  }
+  saveDocsConfig({ clientId, docUrl: docsUrlInput.value });
+  docsConnectBtn.disabled = true;
+  setDocsStatus("Opening Google Sign-In...");
+
+  try {
+    await signInWithGoogle(clientId);
+    setDocsStatus("Connected to Google Docs! Click 'Insert to Doc' anytime.");
+    showToast("Google Docs connected");
+    updateDocsUiState();
+    renderOutputTokens();
+  } catch (err) {
+    setDocsStatus(err.message || "Google sign-in failed.", true);
+  } finally {
+    docsConnectBtn.disabled = false;
+  }
+});
+
+docsDisconnectBtn.addEventListener("click", () => {
+  signOutGoogle();
+  setDocsStatus("Disconnected from Google Docs.");
+  updateDocsUiState();
+  renderOutputTokens();
+});
+
+docsImportBtn.addEventListener("click", async () => {
+  const docId = parseGoogleDocId(docsUrlInput.value);
+  if (!docId) {
+    setDocsStatus("Paste a valid Google Doc URL first.", true);
+    return;
+  }
+  docsImportBtn.disabled = true;
+  setDocsStatus("Importing text from Google Doc...");
+
+  try {
+    const result = await importFromGoogleDoc(docId);
+    sourceInput.value = result.text;
+    state.selectedOverrides.clear();
+    convertAndRender();
+    setDocsStatus(`Imported text from "${result.title}".`);
+    showToast("Imported from Google Doc");
+  } catch (err) {
+    setDocsStatus(err.message || "Could not import Google Doc.", true);
+  } finally {
+    updateDocsUiState();
+  }
+});
+
+function initGoogleDocs() {
+  const saved = loadSavedDocsConfig();
+  docsClientIdInput.value = saved.clientId;
+  docsUrlInput.value = saved.docUrl;
+  if (currentOriginCode && window.location.origin && window.location.origin !== "null") {
+    currentOriginCode.textContent = window.location.origin;
+  }
+  updateDocsUiState();
+}
+
 // Initialize
 initTheme();
+initGoogleDocs();
 renderHistory();
 convertAndRender();

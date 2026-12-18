@@ -19,7 +19,7 @@
     />
     <link rel="icon" type="image/png" href="./assets/logo.png" />
     <link rel="apple-touch-icon" href="./assets/logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=5" />
+    <link rel="stylesheet" href="./styles.css?v=6" />
   </head>
   <body>
     <div class="top-accent-line" aria-hidden="true"></div>
@@ -42,6 +42,23 @@
         </div>
 
         <div class="topbar-actions">
+          <button
+            type="button"
+            id="docsToggleBtn"
+            class="nav-btn"
+            aria-expanded="false"
+            aria-controls="docsDrawer"
+          >
+            <span class="status-dot" id="docsStatusDot" hidden></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" x2="8" y1="13" y2="13" />
+              <line x1="16" x2="8" y1="17" y2="17" />
+            </svg>
+            <span>Google Docs</span>
+          </button>
+
           <button
             type="button"
             id="guideToggleBtn"
@@ -156,10 +173,13 @@
               </div>
 
               <div class="pane-footer">
-                <span id="shortcutHint" class="meta-text">Ctrl+Enter to copy</span>
+                <span id="shortcutHint" class="meta-text">Click any line to copy</span>
                 <div class="pane-actions">
                   <button type="button" id="saveHistoryBtn" class="text-btn" title="Save to recent history">
                     Save
+                  </button>
+                  <button type="button" id="sendToDocsBtn" class="outline-btn" title="Send converted text to Google Docs">
+                    <span id="sendToDocsText">Send to Docs</span>
                   </button>
                   <button type="button" id="copyBtn" class="primary-btn">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -202,6 +222,75 @@
               <button type="button" class="sample-link" data-text="Bi mongol hun, Ulaanbaatart amidardag.">Bi mongol hun</button>
               <button type="button" class="sample-link" data-text="Onoodor odor saihan baina shuu!">Onoodor odor saihan</button>
             </div>
+          </div>
+        </section>
+
+        <!-- Collapsible Google Docs Panel -->
+        <section id="docsDrawer" class="panel-section" hidden>
+          <div class="panel-header panel-header--row">
+            <div>
+              <h2>Google Docs</h2>
+              <p>Quickly open your text in Docs, or connect a live Doc to auto-insert directly.</p>
+            </div>
+            <a id="openConnectedDocLink" class="text-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+              Open Doc &nearr;
+            </a>
+          </div>
+
+          <div class="docs-quick-row">
+            <button type="button" id="quickOpenDocsBtn" class="primary-btn">
+              Copy &amp; Open New Google Doc &nearr;
+            </button>
+            <button type="button" id="downloadDocBtn" class="outline-btn">
+              Download .doc
+            </button>
+          </div>
+
+          <div class="docs-divider">
+            <span>Live Auto-Insert (Google Docs API)</span>
+          </div>
+
+          <div class="docs-form">
+            <div class="docs-field">
+              <label for="docsUrlInput">Target Google Doc URL <span class="field-optional">(optional — leave blank to create a new Doc)</span></label>
+              <input
+                type="url"
+                id="docsUrlInput"
+                class="field-input"
+                placeholder="https://docs.google.com/document/d/.../edit"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="docs-field">
+              <label for="docsClientIdInput">Google OAuth Client ID <span class="field-optional">(saved in this browser)</span></label>
+              <input
+                type="text"
+                id="docsClientIdInput"
+                class="field-input field-input--mono"
+                placeholder="1234567890-abcdefg.apps.googleusercontent.com"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="docs-actions">
+              <button type="button" id="docsConnectBtn" class="outline-btn">Connect Google</button>
+              <button type="button" id="docsDisconnectBtn" class="text-btn" hidden>Disconnect</button>
+              <button type="button" id="docsImportBtn" class="outline-btn" disabled>Import from Doc</button>
+              <button type="button" id="docsPushBtn" class="primary-btn" disabled>Complete &amp; Insert into Doc</button>
+            </div>
+
+            <p id="docsStatusMsg" class="docs-status" hidden></p>
+
+            <details class="docs-help">
+              <summary>How to set up a free Google OAuth Client ID (takes ~2 mins)</summary>
+              <ol>
+                <li>Open <a href="https://console.cloud.google.com/apis/library/docs.googleapis.com" target="_blank" rel="noopener noreferrer">Google Cloud Console</a>, create a project, and enable <strong>Google Docs API</strong>.</li>
+                <li>Go to <strong>APIs &amp; Services &rarr; OAuth consent screen</strong> (External), add your Gmail under <strong>Test users</strong>.</li>
+                <li>Go to <strong>Credentials &rarr; Create Credentials &rarr; OAuth client ID &rarr; Web application</strong>.</li>
+                <li>Under <strong>Authorized JavaScript origins</strong>, add <code id="currentOriginCode">https://enguuneee.github.io</code>, then paste the Client ID above.</li>
+              </ol>
+            </details>
           </div>
         </section>
 
@@ -248,6 +337,6 @@
     <!-- Toast Notification -->
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="./src/app.js?v=5"></script>
+    <script type="module" src="./src/app.js?v=6"></script>
   </body>
 </html>

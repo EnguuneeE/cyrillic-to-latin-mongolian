@@ -330,9 +330,9 @@ label {
 
 .output-display {
   flex: 1;
-  padding: 22px 22px;
+  padding: 16px 14px;
   font-size: 19px;
-  line-height: 1.65;
+  line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
   min-height: 260px;
@@ -340,7 +340,78 @@ label {
 }
 
 .output-placeholder {
+  display: block;
+  padding: 6px 8px;
   color: var(--text-muted);
+}
+
+.output-line {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  transition: background-color 0.12s ease;
+}
+
+.output-line--copyable {
+  cursor: pointer;
+}
+
+.output-line--copyable:hover {
+  background: var(--surface-hover);
+}
+
+.output-line--copied {
+  background: var(--accent-soft) !important;
+}
+
+.output-line-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.line-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity 0.12s ease;
+}
+
+.output-line--copyable:hover .line-actions,
+.output-line--copied .line-actions {
+  opacity: 1;
+}
+
+.line-copy-tag {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.output-line--copied .line-copy-tag {
+  color: var(--accent);
+}
+
+.line-send-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.line-send-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
 }
 
 .word-token {
@@ -398,6 +469,176 @@ label {
 .text-btn:hover {
   color: var(--text);
   background: var(--surface-hover);
+}
+
+.outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+
+.outline-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.outline-btn:disabled,
+.primary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.text-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+/* Google Docs Drawer */
+.docs-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.docs-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.docs-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.docs-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.docs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.docs-field label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.field-optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.field-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.field-input--mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.field-input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.docs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.docs-status {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.docs-status--error {
+  color: var(--accent);
+}
+
+.docs-help {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.docs-help summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.docs-help ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.6;
+}
+
+.docs-help a {
+  color: var(--accent);
+}
+
+.docs-help code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text);
 }
 
 .primary-btn {
@@ -870,10 +1111,29 @@ label {
     font-size: 13.5px;
   }
 
+  .outline-btn {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
   .primary-btn {
     min-height: 40px;
-    padding: 0 18px;
-    font-size: 14px;
+    padding: 0 16px;
+    font-size: 13.5px;
+  }
+
+  .field-input {
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .nav-btn span {
+    font-size: 12.5px;
+  }
+
+  .line-actions {
+    opacity: 0.7;
   }
 
   .surface-subbar {

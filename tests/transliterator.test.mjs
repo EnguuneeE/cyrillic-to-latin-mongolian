@@ -5,6 +5,7 @@ import {
   latinToCyrillicTokens,
   cyrillicToLatin,
 } from "../src/transliterator.js";
+import { parseGoogleDocId } from "../src/googleDocs.js";
 
 test("converts common Mongolian greetings and sentences accurately", () => {
   assert.equal(latinToCyrillic("Sain baina uu?"), "Сайн байна уу?");
@@ -117,4 +118,16 @@ test("auto-fixes chat 'v' used as 'ү', stretched letters, and 1-edit typos", ()
   assert.equal(latinToCyrillic("ulaanbaatr"), "улаанбаатар");
   // Real 'в' words stay intact
   assert.equal(latinToCyrillic("yavah avah davaa"), "явах авах даваа");
+});
+
+test("parses Google Doc URLs and raw document IDs", () => {
+  assert.equal(
+    parseGoogleDocId("https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz_12345/edit?usp=sharing"),
+    "1AbCdEfGhIjKlMnOpQrStUvWxYz_12345"
+  );
+  assert.equal(
+    parseGoogleDocId("1AbCdEfGhIjKlMnOpQrStUvWxYz_12345"),
+    "1AbCdEfGhIjKlMnOpQrStUvWxYz_12345"
+  );
+  assert.equal(parseGoogleDocId("not-a-doc"), null);
 });

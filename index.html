@@ -11,22 +11,38 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rubik:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231d4ed8'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='32'>ӨҮ</text></svg>"
-    />
+    <link rel="icon" type="image/png" href="./assets/logo.png" />
+    <link rel="apple-touch-icon" href="./assets/logo.png" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <!-- Ambient warm background glow -->
+    <div class="bg-ambient" aria-hidden="true">
+      <div class="bg-blob bg-blob--pink"></div>
+      <div class="bg-blob bg-blob--peach"></div>
+      <div class="bg-blob bg-blob--lemon"></div>
+    </div>
+
     <div class="app-shell">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">ӨҮ</div>
+          <div class="brand-logo-wrap">
+            <img
+              src="./assets/logo.png"
+              alt="Монгол Галиг Logo"
+              class="brand-logo"
+              width="52"
+              height="52"
+            />
+          </div>
           <div>
-            <h1 class="brand-title">Монгол Галиг</h1>
+            <div class="brand-title-row">
+              <h1 class="brand-title">Монгол <span class="brand-gradient">Галиг</span></h1>
+              <span class="version-pill">MN</span>
+            </div>
             <p class="brand-subtitle">Mongolian Latin &harr; Cyrillic Converter</p>
           </div>
         </div>
@@ -48,15 +64,15 @@
           <button
             type="button"
             id="themeToggleBtn"
-            class="icon-btn"
+            class="icon-btn icon-btn--square"
             aria-label="Toggle dark mode"
             title="Toggle light/dark theme"
           >
-            <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
-            <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
             </svg>
           </button>
@@ -75,7 +91,7 @@
               title="Swap direction and text"
               aria-label="Swap Latin and Cyrillic direction"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m16 3 4 4-4 4" />
                 <path d="M20 7H4" />
                 <path d="m8 21-4-4 4-4" />
@@ -99,69 +115,72 @@
         </section>
 
         <!-- Dual Pane Workspace -->
-        <section class="workspace-card" aria-label="Converter workspace">
-          <!-- Input Pane -->
-          <div class="pane pane--input">
-            <div class="pane-header">
-              <label for="sourceInput" id="inputLabel" class="pane-label">Latin Input</label>
-              <div class="quick-keys" id="quickKeys" aria-label="Special letter shortcuts">
-                <button type="button" class="key-pill" data-insert="o'" title="Insert ө">o' &rarr; ө</button>
-                <button type="button" class="key-pill" data-insert="u'" title="Insert ү">u' &rarr; ү</button>
-                <button type="button" class="key-pill" data-insert="'" title="Insert soft sign ь">' &rarr; ь</button>
-                <button type="button" class="key-pill" data-insert='"' title="Insert hard sign ъ">" &rarr; ъ</button>
+        <section class="workspace-frame" aria-label="Converter workspace">
+          <div class="workspace-accent-bar" aria-hidden="true"></div>
+          <div class="workspace-card">
+            <!-- Input Pane -->
+            <div class="pane pane--input">
+              <div class="pane-header">
+                <label for="sourceInput" id="inputLabel" class="pane-label">Latin Input</label>
+                <div class="quick-keys" id="quickKeys" aria-label="Special letter shortcuts">
+                  <button type="button" class="key-pill" data-insert="o'" title="Insert ө">o' &rarr; ө</button>
+                  <button type="button" class="key-pill" data-insert="u'" title="Insert ү">u' &rarr; ү</button>
+                  <button type="button" class="key-pill" data-insert="'" title="Insert soft sign ь">' &rarr; ь</button>
+                  <button type="button" class="key-pill" data-insert='"' title="Insert hard sign ъ">" &rarr; ъ</button>
+                </div>
+              </div>
+
+              <textarea
+                id="sourceInput"
+                class="editor-textarea"
+                placeholder="Type Mongolian in English letters...&#10;e.g. Sain baina uu? Bi mongol hun."
+                spellcheck="false"
+                autocomplete="off"
+                autofocus
+              ></textarea>
+
+              <div class="pane-footer">
+                <span id="statsText" class="meta-text">0 words &middot; 0 chars</span>
+                <div class="pane-actions">
+                  <button type="button" id="pasteBtn" class="ghost-btn">Paste</button>
+                  <button type="button" id="clearBtn" class="ghost-btn">Clear</button>
+                </div>
               </div>
             </div>
 
-            <textarea
-              id="sourceInput"
-              class="editor-textarea"
-              placeholder="Type Mongolian in English letters...&#10;e.g. Sain baina uu? Bi mongol hun."
-              spellcheck="false"
-              autocomplete="off"
-              autofocus
-            ></textarea>
-
-            <div class="pane-footer">
-              <span id="statsText" class="meta-text">0 words &middot; 0 chars</span>
-              <div class="pane-actions">
-                <button type="button" id="pasteBtn" class="ghost-btn">Paste</button>
-                <button type="button" id="clearBtn" class="ghost-btn">Clear</button>
+            <!-- Output Pane -->
+            <div class="pane pane--output">
+              <div class="pane-header">
+                <span id="outputLabel" class="pane-label">Cyrillic Output</span>
+                <span id="variantHint" class="hint-pill" hidden>
+                  Click underlined words for ө/ү
+                </span>
               </div>
-            </div>
-          </div>
 
-          <!-- Output Pane -->
-          <div class="pane pane--output">
-            <div class="pane-header">
-              <span id="outputLabel" class="pane-label">Cyrillic Output</span>
-              <span id="variantHint" class="hint-pill" hidden>
-                Click underlined words to change variant
-              </span>
-            </div>
+              <div
+                id="outputDisplay"
+                class="output-display"
+                role="region"
+                aria-live="polite"
+                aria-label="Converted text"
+              >
+                <span class="output-placeholder">Кирилл үсгээр энд харагдана...</span>
+              </div>
 
-            <div
-              id="outputDisplay"
-              class="output-display"
-              role="region"
-              aria-live="polite"
-              aria-label="Converted text"
-            >
-              <span class="output-placeholder">Кирилл үсгээр энд харагдана...</span>
-            </div>
-
-            <div class="pane-footer">
-              <span id="shortcutHint" class="meta-text">Tip: Ctrl + Enter to copy</span>
-              <div class="pane-actions">
-                <button type="button" id="saveHistoryBtn" class="ghost-btn" title="Save to recent history">
-                  Save
-                </button>
-                <button type="button" id="copyBtn" class="primary-btn">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                  </svg>
-                  <span id="copyBtnText">Copy</span>
-                </button>
+              <div class="pane-footer">
+                <span id="shortcutHint" class="meta-text">Tip: Ctrl + Enter to copy</span>
+                <div class="pane-actions">
+                  <button type="button" id="saveHistoryBtn" class="ghost-btn" title="Save to recent history">
+                    Save
+                  </button>
+                  <button type="button" id="copyBtn" class="primary-btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                    </svg>
+                    <span id="copyBtnText">Copy</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -191,25 +210,25 @@
         <section id="guideDrawer" class="card-section" hidden>
           <div class="section-header">
             <h2>Mongolian Galig Typing Guide</h2>
-            <p>Combine English letters for special Mongolian Cyrillic sounds. Vowel harmony automatically picks <strong>ө/ү</strong> when possible.</p>
+            <p>Click any tile to insert it at your cursor. Vowel harmony automatically picks <strong>ө/ү</strong> when possible.</p>
           </div>
-          <div class="guide-grid">
-            <div class="guide-item"><code>sh</code><span>ш</span></div>
-            <div class="guide-item"><code>ch</code><span>ч</span></div>
-            <div class="guide-item"><code>ts / c</code><span>ц</span></div>
-            <div class="guide-item"><code>kh / h / x</code><span>х</span></div>
-            <div class="guide-item"><code>j / zh</code><span>ж</span></div>
-            <div class="guide-item"><code>ya</code><span>я</span></div>
-            <div class="guide-item"><code>yo</code><span>ё</span></div>
-            <div class="guide-item"><code>yu</code><span>ю</span></div>
-            <div class="guide-item"><code>ye</code><span>е</span></div>
-            <div class="guide-item"><code>e</code><span>э</span></div>
-            <div class="guide-item"><code>o' / ö</code><span>ө</span></div>
-            <div class="guide-item"><code>u' / ü</code><span>ү</span></div>
-            <div class="guide-item"><code>v / w</code><span>в</span></div>
-            <div class="guide-item"><code>y</code><span>ы / й</span></div>
-            <div class="guide-item"><code>'</code><span>ь (зөөлний тэмдэг)</span></div>
-            <div class="guide-item"><code>"</code><span>ъ (хатуугийн тэмдэг)</span></div>
+          <div class="guide-grid" id="guideGrid">
+            <button type="button" class="guide-item" data-insert="sh"><code>sh</code><span>ш</span></button>
+            <button type="button" class="guide-item" data-insert="ch"><code>ch</code><span>ч</span></button>
+            <button type="button" class="guide-item" data-insert="ts"><code>ts / c</code><span>ц</span></button>
+            <button type="button" class="guide-item" data-insert="kh"><code>kh / h / x</code><span>х</span></button>
+            <button type="button" class="guide-item" data-insert="j"><code>j / zh</code><span>ж</span></button>
+            <button type="button" class="guide-item" data-insert="ya"><code>ya</code><span>я</span></button>
+            <button type="button" class="guide-item" data-insert="yo"><code>yo</code><span>ё</span></button>
+            <button type="button" class="guide-item" data-insert="yu"><code>yu</code><span>ю</span></button>
+            <button type="button" class="guide-item" data-insert="ye"><code>ye</code><span>е</span></button>
+            <button type="button" class="guide-item" data-insert="e"><code>e</code><span>э</span></button>
+            <button type="button" class="guide-item" data-insert="o'"><code>o' / ö</code><span>ө</span></button>
+            <button type="button" class="guide-item" data-insert="u'"><code>u' / ü</code><span>ү</span></button>
+            <button type="button" class="guide-item" data-insert="v"><code>v / w</code><span>в</span></button>
+            <button type="button" class="guide-item" data-insert="y"><code>y</code><span>ы / й</span></button>
+            <button type="button" class="guide-item" data-insert="'"><code>'</code><span>ь</span></button>
+            <button type="button" class="guide-item" data-insert='"'><code>"</code><span>ъ</span></button>
           </div>
         </section>
 
@@ -224,7 +243,8 @@
       </main>
 
       <footer class="footer">
-        <p>Built for effortless Mongolian typing &middot; Works offline right in your browser</p>
+        <img src="./assets/logo.png" alt="" class="footer-logo" width="22" height="22" aria-hidden="true" />
+        <p>Монгол Галиг &middot; Effortless Mongolian typing right in your browser</p>
       </footer>
     </div>
 

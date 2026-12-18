@@ -36,6 +36,7 @@ const saveHistoryBtn = document.getElementById("saveHistoryBtn");
 const exampleChips = document.getElementById("exampleChips");
 const guideToggleBtn = document.getElementById("guideToggleBtn");
 const guideDrawer = document.getElementById("guideDrawer");
+const guideGrid = document.getElementById("guideGrid");
 const themeToggleBtn = document.getElementById("themeToggleBtn");
 const themeIconSun = document.getElementById("themeIconSun");
 const themeIconMoon = document.getElementById("themeIconMoon");
@@ -390,11 +391,11 @@ swapDirectionBtn.addEventListener("click", () => {
   setDirection(next, true);
 });
 
-// Quick special key inserts
-quickKeys.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-insert]");
-  if (!btn) return;
-  const snippet = btn.dataset.insert;
+// Insert snippet at cursor helper (used by quick keys & interactive letter guide)
+function insertAtCursor(snippet) {
+  if (state.direction !== "latin-to-cyrillic") {
+    setDirection("latin-to-cyrillic", false);
+  }
   const start = sourceInput.selectionStart ?? sourceInput.value.length;
   const end = sourceInput.selectionEnd ?? sourceInput.value.length;
   const before = sourceInput.value.slice(0, start);
@@ -404,6 +405,18 @@ quickKeys.addEventListener("click", (e) => {
   sourceInput.focus();
   sourceInput.setSelectionRange(newPos, newPos);
   convertAndRender();
+}
+
+quickKeys.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-insert]");
+  if (!btn) return;
+  insertAtCursor(btn.dataset.insert);
+});
+
+guideGrid.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-insert]");
+  if (!btn) return;
+  insertAtCursor(btn.dataset.insert);
 });
 
 // Copy, Paste, Clear, Save
@@ -438,6 +451,9 @@ async function handleCopy() {
   if (ok) {
     addToHistory(sourceInput.value, output, state.direction);
     copyBtnText.textContent = "Copied!";
+    copyBtn.classList.remove("primary-btn--copied");
+    void copyBtn.offsetWidth;
+    copyBtn.classList.add("primary-btn--copied");
     setTimeout(() => {
       copyBtnText.textContent = "Copy";
     }, 1500);

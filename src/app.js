@@ -514,7 +514,7 @@ clearBtn.addEventListener("click", () => {
 
 // Example chips
 exampleChips.addEventListener("click", (e) => {
-  const chip = e.target.closest(".example-chip");
+  const chip = e.target.closest("[data-text]");
   if (!chip) return;
   if (state.direction !== "latin-to-cyrillic") {
     setDirection("latin-to-cyrillic", false);

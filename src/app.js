@@ -21,6 +21,9 @@ const targetLangBadge = document.getElementById("targetLangBadge");
 const inputLabel = document.getElementById("inputLabel");
 const outputLabel = document.getElementById("outputLabel");
 const quickKeys = document.getElementById("quickKeys");
+const mobileKeysBar = document.getElementById("mobileKeysBar");
+const mobileOutputLabel = document.getElementById("mobileOutputLabel");
+const mobileVariantHint = document.getElementById("mobileVariantHint");
 
 const typoFixWrap = document.getElementById("typoFixWrap");
 const typoFixToggle = document.getElementById("typoFixToggle");
@@ -204,9 +207,29 @@ function updateStats(text) {
   statsText.textContent = `${words} ${words === 1 ? "word" : "words"} · ${chars} ${chars === 1 ? "char" : "chars"}`;
 }
 
+function syncHint(text, hidden) {
+  variantHint.textContent = text;
+  variantHint.hidden = hidden;
+  if (mobileVariantHint) {
+    mobileVariantHint.textContent = text;
+    mobileVariantHint.hidden = hidden;
+  }
+}
+
+function autoResizeTextarea() {
+  if (window.innerWidth > 780) {
+    sourceInput.style.height = "";
+    return;
+  }
+  sourceInput.style.height = "auto";
+  const nextHeight = Math.min(280, Math.max(128, sourceInput.scrollHeight));
+  sourceInput.style.height = `${nextHeight}px`;
+}
+
 function convertAndRender() {
   const text = sourceInput.value;
   updateStats(text);
+  autoResizeTextarea();
   closePopover();
 
   if (!text) {
@@ -219,7 +242,7 @@ function convertAndRender() {
         ? "Кирилл үсгээр энд харагдана..."
         : "Latin transliteration will appear here...";
     outputDisplay.appendChild(placeholder);
-    variantHint.hidden = true;
+    syncHint("", true);
     return;
   }
 
@@ -252,13 +275,14 @@ function convertAndRender() {
   });
 
   if (fixedCount > 0) {
-    variantHint.textContent = `Fixed ${fixedCount} ${fixedCount === 1 ? "typo" : "typos"} · click to change`;
-    variantHint.hidden = false;
+    syncHint(
+      `Fixed ${fixedCount} ${fixedCount === 1 ? "typo" : "typos"} · tap to change`,
+      false
+    );
   } else if (hasAmbiguous) {
-    variantHint.textContent = "Click underlined words for ө/ү";
-    variantHint.hidden = false;
+    syncHint("Tap underlined words for ө/ү", false);
   } else {
-    variantHint.hidden = true;
+    syncHint("", true);
   }
   renderOutputTokens();
 }
@@ -335,7 +359,10 @@ function openPopover(tokenIndex, anchorEl) {
 
   const rect = anchorEl.getBoundingClientRect();
   const popRect = variantPopover.getBoundingClientRect();
-  const top = Math.max(8, rect.top - popRect.height - 8);
+  const fitsAbove = rect.top - popRect.height - 10 >= 8;
+  const top = fitsAbove
+    ? rect.top - popRect.height - 8
+    : Math.min(window.innerHeight - popRect.height - 10, rect.bottom + 8);
   const left = Math.min(
     window.innerWidth - popRect.width - 10,
     Math.max(10, rect.left + rect.width / 2 - popRect.width / 2)
@@ -385,7 +412,13 @@ function setDirection(newDirection, carryOutput = true) {
 
   inputLabel.textContent = isL2C ? "Latin Input" : "Cyrillic Input";
   outputLabel.textContent = isL2C ? "Cyrillic Output" : "Latin Output";
+  if (mobileOutputLabel) {
+    mobileOutputLabel.textContent = isL2C ? "Монгол Кирилл" : "Latin";
+  }
   quickKeys.hidden = !isL2C;
+  if (mobileKeysBar) {
+    mobileKeysBar.hidden = !isL2C;
+  }
   typoFixWrap.hidden = !isL2C;
   shorthandWrap.hidden = !isL2C;
   plainAsciiWrap.hidden = isL2C;
@@ -429,6 +462,19 @@ quickKeys.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-insert]");
   if (!btn) return;
   insertAtCursor(btn.dataset.insert);
+});
+
+if (mobileKeysBar) {
+  mobileKeysBar.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-insert]");
+    if (!btn) return;
+    insertAtCursor(btn.dataset.insert);
+  });
+}
+
+window.addEventListener("resize", () => {
+  autoResizeTextarea();
+  closePopover();
 });
 
 guideGrid.addEventListener("click", (e) => {

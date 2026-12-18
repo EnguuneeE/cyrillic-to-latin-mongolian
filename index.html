@@ -2,7 +2,10 @@
 <html lang="mn">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Монгол Галиг — Latin to Cyrillic</title>
     <meta
       name="description"
@@ -16,7 +19,7 @@
     />
     <link rel="icon" type="image/png" href="./assets/logo.png" />
     <link rel="apple-touch-icon" href="./assets/logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=4" />
+    <link rel="stylesheet" href="./styles.css?v=5" />
   </head>
   <body>
     <div class="top-accent-line" aria-hidden="true"></div>
@@ -111,12 +114,20 @@
           <!-- Dual Editor Panes -->
           <div class="editor-grid">
             <div class="pane pane--input">
+              <div class="mobile-keys-bar" id="mobileKeysBar" aria-label="Special letter shortcuts">
+                <button type="button" class="key-btn" data-insert="o'">o' &rarr; ө</button>
+                <button type="button" class="key-btn" data-insert="u'">u' &rarr; ү</button>
+                <button type="button" class="key-btn" data-insert="'">' &rarr; ь</button>
+                <button type="button" class="key-btn" data-insert='"'>" &rarr; ъ</button>
+              </div>
               <textarea
                 id="sourceInput"
                 class="editor-textarea"
                 placeholder="Type Mongolian in English letters..."
                 spellcheck="false"
                 autocomplete="off"
+                autocapitalize="sentences"
+                enterkeyhint="done"
                 autofocus
               ></textarea>
 
@@ -130,6 +141,10 @@
             </div>
 
             <div class="pane pane--output">
+              <div class="mobile-output-bar" id="mobileOutputBar">
+                <span class="mobile-output-label" id="mobileOutputLabel">Монгол Кирилл</span>
+                <span class="status-hint" id="mobileVariantHint" hidden></span>
+              </div>
               <div
                 id="outputDisplay"
                 class="output-display"
@@ -233,6 +248,6 @@
     <!-- Toast Notification -->
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="./src/app.js?v=4"></script>
+    <script type="module" src="./src/app.js?v=5"></script>
   </body>
 </html>

@@ -63,6 +63,12 @@ button,
 textarea,
 input {
   font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+label {
+  touch-action: manipulation;
 }
 
 [hidden] {
@@ -704,21 +710,117 @@ input {
   box-shadow: var(--shadow-pop);
 }
 
-/* Responsive */
+/* Mobile-only helper bars (hidden on desktop) */
+.mobile-keys-bar,
+.mobile-output-bar {
+  display: none;
+}
+
+/* Responsive / Mobile Optimization */
 @media (max-width: 780px) {
   .app-shell {
-    padding: 16px 14px 40px;
+    padding: 12px 0 calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    padding: 0 14px 12px;
+  }
+
+  .brand-sep,
+  .brand-subtitle {
+    display: none;
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-title {
+    font-size: 15.5px;
+  }
+
+  .nav-btn {
+    height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .nav-btn--icon {
+    width: 38px;
+    padding: 0;
+  }
+
+  .main-content {
+    gap: 14px;
+  }
+
+  /* Full-bleed edge-to-edge workspace on phones */
+  .translator-surface {
+    border-left: none;
+    border-right: none;
   }
 
   .surface-topbar {
     grid-template-columns: 1fr auto 1fr;
-    padding: 10px 12px;
+    padding: 0 12px;
+    min-height: 46px;
     gap: 8px;
   }
 
+  .surface-topbar-side--right {
+    justify-content: flex-end;
+    padding-left: 0;
+  }
+
+  .lang-label {
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .swap-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Move special keys & status hint into dedicated mobile bars */
   .quick-keys,
-  .status-hint {
+  .surface-topbar .status-hint {
     display: none;
+  }
+
+  .mobile-keys-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .mobile-keys-bar .key-btn {
+    min-height: 36px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-output-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px 0;
+  }
+
+  .mobile-output-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
   }
 
   .editor-grid {
@@ -726,7 +828,7 @@ input {
   }
 
   .pane {
-    min-height: 200px;
+    min-height: 0;
   }
 
   .pane--input {
@@ -734,10 +836,121 @@ input {
     border-bottom: 1px solid var(--border);
   }
 
-  .editor-textarea,
-  .output-display {
+  /* >= 16px prevents iOS Safari auto-zoom on focus */
+  .editor-textarea {
     font-size: 17px;
-    min-height: 150px;
-    padding: 16px;
+    line-height: 1.55;
+    min-height: 128px;
+    padding: 14px 14px 8px;
+  }
+
+  .output-display {
+    font-size: 17.5px;
+    line-height: 1.55;
+    min-height: 112px;
+    padding: 10px 14px 10px;
+  }
+
+  .pane-footer {
+    padding: 8px 12px 10px;
+  }
+
+  /* Hide desktop keyboard shortcut hint on touch/mobile */
+  #shortcutHint {
+    display: none;
+  }
+
+  .pane--output .pane-footer {
+    justify-content: flex-end;
+  }
+
+  .text-btn {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+
+  .primary-btn {
+    min-height: 40px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+
+  .surface-subbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .switches-group {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .switch-control {
+    min-height: 34px;
+  }
+
+  /* Smooth horizontal swipe row for quick examples */
+  .examples-inline {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .examples-inline::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sample-link {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
+  .panel-section {
+    border-left: none;
+    border-right: none;
+    padding: 16px 14px;
+  }
+
+  .guide-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .guide-item {
+    min-height: 42px;
+    padding: 0 12px;
+  }
+
+  .history-item {
+    min-height: 52px;
+    padding: 10px 12px;
+  }
+
+  .history-copy-btn {
+    min-height: 34px;
+    padding: 0 12px;
+  }
+
+  .variant-option {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .toast {
+    bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (hover: none) {
+  #shortcutHint {
+    display: none;
   }
 }

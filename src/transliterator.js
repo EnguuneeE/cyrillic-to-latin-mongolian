@@ -1,12 +1,18 @@
 import {
   MONGOLIAN_DICTIONARY,
   CHAT_SHORTHAND,
+  TYPO_CORRECTIONS,
   FRONT_VOWEL_STEMS,
 } from "./dictionary.js";
 
 const FRONT_CYRILLIC_VOWELS = /[эөүеЭӨҮЕ]/;
 const BACK_CYRILLIC_VOWELS = /[аоуяёАОУЯЁ]/;
 const NEUTRAL_ONLY_CYRILLIC = /[ийИЙ]/;
+
+// Precomputed list of dictionary entries eligible for safe fuzzy typo matching (length >= 5)
+const FUZZY_DICTIONARY_ENTRIES = Object.entries(MONGOLIAN_DICTIONARY).filter(
+  ([key]) => key.length >= 5
+);
 
 /**
  * Normalize common Latin typing variants to canonical lookup form.
@@ -23,6 +29,130 @@ function normalizeLookupKey(word) {
 }
 
 /**
+ * Collapse 3+ consecutive identical letters (e.g. "bayarlalaaaa" -> "bayarlalaa",
+ * "sainnnn" -> "sainn" / "sain") to recover from stretched chat spellings.
+ */
+function collapseStretchedLetters(word) {
+  return word.replace(/(.)\1{2,}/g, "$1$1");
+}
+
+/**
+ * Detect common Mongolian chat habit of typing 'v' in place of Cyrillic 'ү'
+ * (e.g. hvvhed, medehgvi, shvv, hvn, vneheer, zvgeer) without breaking real 'в' words.
+ */
+function normalizeChatVAsU(lower) {
+  let out = lower;
+  // Double vv is never Cyrillic 'вв' in Mongolian -> always 'үү'
+  out = out.replace(/vv/g, "u'u'");
+  // Word-ending -gvi -> -гүй
+  out = out.replace(/gvi$/g, "gu'i");
+  // Leading v followed by a consonant -> ү (e.g. vnen, vzeh, vgui)
+  out = out.replace(/^v(?=[bcdfghjklmnpqrstvwxz])/g, "u'");
+  // 'v' strictly between two consonants -> ү (e.g. hvn, bvh, zvrh, shvleg)
+  out = out.replace(
+    /([bcdfghjklmnpqrstwxz])v([bcdfghjklmnpqrstwxz])/g,
+    "$1u'$2"
+  );
+  return out;
+}
+
+/**
+ * Optimal String Alignment / Damerau-Levenshtein distance <= 1 check.
+ * Returns { matched: boolean, kind: "transpose" | "insert" | "delete" | "replace" | null }
+ */
+function checkEditDistanceOne(a, b) {
+  const lenA = a.length;
+  const lenB = b.length;
+  if (Math.abs(lenA - lenB) > 1) return null;
+  if (a === b) return null;
+
+  // Same length: check single substitution OR single adjacent transposition
+  if (lenA === lenB) {
+    let diffIndex = -1;
+    for (let i = 0; i < lenA; i++) {
+      if (a[i] !== b[i]) {
+        diffIndex = i;
+        break;
+      }
+    }
+    if (diffIndex === -1) return null;
+
+    // Check adjacent transposition (e.g. monglo <-> mongol, amjlit <-> amjilt)
+    if (
+      diffIndex + 1 < lenA &&
+      a[diffIndex] === b[diffIndex + 1] &&
+      a[diffIndex + 1] === b[diffIndex] &&
+      a.slice(diffIndex + 2) === b.slice(diffIndex + 2)
+    ) {
+      return "transpose";
+    }
+
+    // Check single substitution
+    if (a.slice(diffIndex + 1) === b.slice(diffIndex + 1)) {
+      return "replace";
+    }
+
+    return null;
+  }
+
+  // Length differs by 1: check single insertion or deletion
+  const shorter = lenA < lenB ? a : b;
+  const longer = lenA < lenB ? b : a;
+  let i = 0;
+  let j = 0;
+  let skipped = false;
+
+  while (i < shorter.length && j < longer.length) {
+    if (shorter[i] === longer[j]) {
+      i++;
+      j++;
+    } else if (!skipped) {
+      skipped = true;
+      j++;
+    } else {
+      return null;
+    }
+  }
+
+  return lenA < lenB ? "delete" : "insert";
+}
+
+/**
+ * Safely find a high-confidence fuzzy dictionary match (1 edit away).
+ * Requires matching first character and guards against false positives on short words.
+ */
+function findFuzzyDictionaryMatch(normalizedWord) {
+  if (normalizedWord.length < 5) return null;
+
+  let bestMatch = null;
+  let bestPriority = Infinity;
+
+  for (const [dictKey, candidates] of FUZZY_DICTIONARY_ENTRIES) {
+    // Keep same initial letter to prevent wildly unrelated corrections
+    if (dictKey[0] !== normalizedWord[0]) continue;
+    if (Math.abs(dictKey.length - normalizedWord.length) > 1) continue;
+
+    const kind = checkEditDistanceOne(normalizedWord, dictKey);
+    if (!kind) continue;
+
+    // Require length >= 6 for substitutions (safer against real words differing by 1 vowel/consonant)
+    if (kind === "replace" && normalizedWord.length < 6) continue;
+
+    // Prefer transpositions & missing/extra letters over substitutions
+    const priority =
+      kind === "transpose" ? 1 : kind === "delete" || kind === "insert" ? 2 : 3;
+
+    if (priority < bestPriority) {
+      bestPriority = priority;
+      bestMatch = candidates;
+      if (priority === 1) break;
+    }
+  }
+
+  return bestMatch;
+}
+
+/**
  * Apply the original Latin word's casing pattern to a Cyrillic candidate.
  */
 function applyCasing(source, target) {
@@ -34,7 +164,10 @@ function applyCasing(source, target) {
   }
 
   const firstChar = lettersOnly[0];
-  if (firstChar === firstChar.toUpperCase() && firstChar !== firstChar.toLowerCase()) {
+  if (
+    firstChar === firstChar.toUpperCase() &&
+    firstChar !== firstChar.toLowerCase()
+  ) {
     return target.charAt(0).toUpperCase() + target.slice(1);
   }
 
@@ -51,19 +184,22 @@ function detectVowelHarmony(stem) {
   // Explicit front-vowel markers
   if (/[öü]|o'|u'/.test(lower)) return "front";
 
-  // Presence of 'e' (excluding standalone 'ye' followed by back vowel) signals front vowel
+  // Presence of 'e' (excluding standalone 'ye') signals front vowel
   const withoutYe = lower.replace(/ye/g, "");
   if (withoutYe.includes("e")) return "front";
 
   // Known front-vowel Mongolian stems
   const normalized = normalizeLookupKey(lower);
   for (const frontStem of FRONT_VOWEL_STEMS) {
-    if (normalized.startsWith(frontStem) && normalized.length >= frontStem.length) {
+    if (
+      normalized.startsWith(frontStem) &&
+      normalized.length >= frontStem.length
+    ) {
       return "front";
     }
   }
 
-  // Presence of back vowels 'a', 'ya', 'yo'
+  // Presence of back vowels 'a', 'yo'
   if (lower.includes("a") || lower.includes("yo")) return "back";
 
   // Only contains o/u/i -> ambiguous if o or u is present
@@ -86,14 +222,12 @@ function transliterateSegment(lower, harmony) {
   while (i < lower.length) {
     const rest = lower.slice(i);
 
-    // 4-char sequences
     if (rest.startsWith("shch")) {
       result += "щ";
       i += 4;
       continue;
     }
 
-    // 2-char explicit vowel modifiers
     if (rest.startsWith("o'")) {
       result += "ө";
       i += 2;
@@ -110,7 +244,6 @@ function transliterateSegment(lower, harmony) {
       continue;
     }
 
-    // 2-char consonant digraphs
     if (rest.startsWith("sh")) {
       result += "ш";
       i += 2;
@@ -137,7 +270,6 @@ function transliterateSegment(lower, harmony) {
       continue;
     }
 
-    // Yotated vowels
     if (rest.startsWith("ya")) {
       result += "я";
       i += 2;
@@ -159,7 +291,6 @@ function transliterateSegment(lower, harmony) {
       continue;
     }
 
-    // Diphthongs
     if (rest.startsWith("ai")) {
       result += "ай";
       i += 2;
@@ -186,7 +317,6 @@ function transliterateSegment(lower, harmony) {
       continue;
     }
 
-    // Single characters
     const ch = lower[i];
     switch (ch) {
       case "a":
@@ -290,70 +420,24 @@ function transliterateSegment(lower, harmony) {
   return result;
 }
 
-/**
- * Convert a single Latin word to Cyrillic, returning an array of unique candidates
- * (primary choice first).
- */
-function convertLatinWord(word, options = {}) {
-  const { shorthand = true } = options;
-  const lower = word.toLowerCase();
-  const normalized = normalizeLookupKey(lower);
-
-  // 1. Check explicit diacritics/apostrophe overrides: if user typed o', u', ö, ü,
-  // skip plain dictionary overrides so their explicit choice is honored.
-  const hasExplicitModifier = /[öü'"]/.test(lower);
-
-  if (!hasExplicitModifier) {
-    // Shorthand lookup
-    if (shorthand && CHAT_SHORTHAND[lower]) {
-      return CHAT_SHORTHAND[lower].map((cand) => applyCasing(word, cand));
-    }
-
-    // Exact dictionary lookup
-    if (MONGOLIAN_DICTIONARY[lower]) {
-      return MONGOLIAN_DICTIONARY[lower].map((cand) => applyCasing(word, cand));
-    }
-
-    // Normalized dictionary lookup (kh/x -> h, w -> v, c -> ts)
-    if (MONGOLIAN_DICTIONARY[normalized]) {
-      return MONGOLIAN_DICTIONARY[normalized].map((cand) => applyCasing(word, cand));
-    }
-  }
-
-  // 2. Handle invariant suffixes like -gui (always -гүй) without polluting stem harmony
-  if (lower.length > 4 && lower.endsWith("gui")) {
-    const stem = lower.slice(0, -3);
-    const stemCandidates = convertStem(stem);
-    const results = stemCandidates.map((s) => applyCasing(word, s + "гүй"));
-    return dedupe(results);
-  }
-
-  // 3. Rule-based stem conversion with vowel harmony
-  const candidates = convertStem(lower);
-  return dedupe(candidates.map((cand) => applyCasing(word, cand)));
-}
-
 function convertStem(lower) {
-  // Check if stem itself is in dictionary (helps for compound words with -gui, etc.)
   const normalized = normalizeLookupKey(lower);
   if (!/[öü'"]/.test(lower)) {
     if (MONGOLIAN_DICTIONARY[lower]) return [...MONGOLIAN_DICTIONARY[lower]];
-    if (MONGOLIAN_DICTIONARY[normalized]) return [...MONGOLIAN_DICTIONARY[normalized]];
+    if (MONGOLIAN_DICTIONARY[normalized])
+      return [...MONGOLIAN_DICTIONARY[normalized]];
   }
 
   const harmony = detectVowelHarmony(lower);
 
   if (harmony === "front") {
-    const primary = transliterateSegment(lower, "front");
-    return [primary];
+    return [transliterateSegment(lower, "front")];
   }
 
   if (harmony === "back") {
-    const primary = transliterateSegment(lower, "back");
-    return [primary];
+    return [transliterateSegment(lower, "back")];
   }
 
-  // Ambiguous (only o/u/i): offer both back and front harmony variants
   const backVariant = transliterateSegment(lower, "back");
   const frontVariant = transliterateSegment(lower, "front");
   return dedupe([backVariant, frontVariant]);
@@ -364,20 +448,125 @@ function dedupe(arr) {
 }
 
 /**
+ * Convert a single Latin word to Cyrillic.
+ * Returns { alternatives: string[], autoFixed: boolean }.
+ */
+function convertLatinWord(word, options = {}) {
+  const { shorthand = true, fixTypos = true } = options;
+  const lower = word.toLowerCase();
+  const normalized = normalizeLookupKey(lower);
+  const hasExplicitModifier = /[öü'"]/.test(lower);
+
+  if (!hasExplicitModifier) {
+    // 1. Exact shorthand lookup
+    if (shorthand && CHAT_SHORTHAND[lower]) {
+      return {
+        alternatives: CHAT_SHORTHAND[lower].map((c) => applyCasing(word, c)),
+        autoFixed: false,
+      };
+    }
+
+    // 2. Exact & normalized dictionary lookup
+    if (MONGOLIAN_DICTIONARY[lower]) {
+      return {
+        alternatives: MONGOLIAN_DICTIONARY[lower].map((c) =>
+          applyCasing(word, c)
+        ),
+        autoFixed: false,
+      };
+    }
+
+    if (MONGOLIAN_DICTIONARY[normalized]) {
+      return {
+        alternatives: MONGOLIAN_DICTIONARY[normalized].map((c) =>
+          applyCasing(word, c)
+        ),
+        autoFixed: false,
+      };
+    }
+
+    // 3. Typo fixing layer (curated typos, stretched letters, fuzzy edit-distance=1)
+    if (fixTypos) {
+      const literalFallback = convertStem(lower).map((c) =>
+        applyCasing(word, c)
+      );
+
+      // 3a. Curated typo table (e.g. bayarlaa -> баярлалаа, medku -> мэдэхгүй)
+      const directTypo =
+        TYPO_CORRECTIONS[lower] || TYPO_CORRECTIONS[normalized];
+      if (directTypo) {
+        const fixed = directTypo.map((c) => applyCasing(word, c));
+        return {
+          alternatives: dedupe([...fixed, ...literalFallback]),
+          autoFixed: true,
+        };
+      }
+
+      // 3b. Stretched repeated letters (e.g. bayarlalaaaa -> баярлалаа, saihannn -> сайхан)
+      const collapsed = collapseStretchedLetters(normalized);
+      const collapsedSingle = normalized.replace(/(.)\1+/g, "$1");
+      const stretchedMatch =
+        MONGOLIAN_DICTIONARY[collapsed] ||
+        TYPO_CORRECTIONS[collapsed] ||
+        (collapsed !== normalized && MONGOLIAN_DICTIONARY[collapsedSingle]);
+      if (stretchedMatch) {
+        const fixed = stretchedMatch.map((c) => applyCasing(word, c));
+        return {
+          alternatives: dedupe([...fixed, ...literalFallback]),
+          autoFixed: true,
+        };
+      }
+
+      // 3c. Safe fuzzy match (1 edit away: transpositions, missing/extra letter)
+      const fuzzyMatch = findFuzzyDictionaryMatch(normalized);
+      if (fuzzyMatch) {
+        const fixed = fuzzyMatch.map((c) => applyCasing(word, c));
+        return {
+          alternatives: dedupe([...fixed, ...literalFallback]),
+          autoFixed: true,
+        };
+      }
+    }
+  }
+
+  // 4. Handle chat 'v' used for 'ү' (e.g. medehgvi, shvleg, hvvhed) when fixTypos is on
+  const effectiveLower =
+    fixTypos && !hasExplicitModifier ? normalizeChatVAsU(lower) : lower;
+
+  // 5. Invariant suffix -gui / -gu'i (always -гүй) without polluting back-vowel stem
+  if (
+    effectiveLower.length > 4 &&
+    (effectiveLower.endsWith("gui") || effectiveLower.endsWith("gu'i"))
+  ) {
+    const suffixLen = effectiveLower.endsWith("gu'i") ? 4 : 3;
+    const stem = effectiveLower.slice(0, -suffixLen);
+    const stemCandidates = convertStem(stem);
+    const results = stemCandidates.map((s) => applyCasing(word, s + "гүй"));
+    return {
+      alternatives: dedupe(results),
+      autoFixed: effectiveLower !== lower,
+    };
+  }
+
+  // 6. Rule-based stem conversion with vowel harmony
+  const candidates = convertStem(effectiveLower);
+  return {
+    alternatives: dedupe(candidates.map((cand) => applyCasing(word, cand))),
+    autoFixed: effectiveLower !== lower,
+  };
+}
+
+/**
  * Determine whether a Cyrillic word expects front-vowel particles (үү, рүү, лүү).
  */
 function expectsFrontParticle(cyrillicWord) {
   if (!cyrillicWord) return false;
   if (FRONT_CYRILLIC_VOWELS.test(cyrillicWord)) return true;
   if (BACK_CYRILLIC_VOWELS.test(cyrillicWord)) return false;
-  // Neutral-only vowel words (like тийм, би, чи) take front particles in Mongolian
   if (NEUTRAL_ONLY_CYRILLIC.test(cyrillicWord)) return true;
   return false;
 }
 
-/**
- * Tokenize input preserving URLs, emails, numbers, punctuation, and whitespace.
- */
 const TOKEN_REGEX =
   /(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|[a-zA-ZöüÖÜ]+(?:['"][a-zA-ZöüÖÜ']*)*)/g;
 
@@ -400,10 +589,10 @@ export function latinToCyrillicTokens(text, options = {}) {
         source: text.slice(lastIndex, index),
         text: text.slice(lastIndex, index),
         alternatives: [],
+        autoFixed: false,
       });
     }
 
-    // Skip URLs and emails untouched
     const isUrlOrEmail =
       /^https?:\/\//i.test(raw) || /^www\./i.test(raw) || raw.includes("@");
 
@@ -413,9 +602,9 @@ export function latinToCyrillicTokens(text, options = {}) {
         source: raw,
         text: raw,
         alternatives: [],
+        autoFixed: false,
       });
     } else {
-      // If a trailing quote looks like a closing quote rather than soft-sign, keep it if unmatched
       const lowerRaw = raw.toLowerCase();
       let wordPart = raw;
       let trailingQuote = "";
@@ -433,12 +622,13 @@ export function latinToCyrillicTokens(text, options = {}) {
         }
       }
 
-      const alternatives = convertLatinWord(wordPart, options);
+      const { alternatives, autoFixed } = convertLatinWord(wordPart, options);
       tokens.push({
         type: "word",
         source: wordPart,
         text: alternatives[0],
         alternatives,
+        autoFixed,
       });
 
       if (trailingQuote) {
@@ -447,6 +637,7 @@ export function latinToCyrillicTokens(text, options = {}) {
           source: trailingQuote,
           text: trailingQuote,
           alternatives: [],
+          autoFixed: false,
         });
       }
     }
@@ -460,10 +651,11 @@ export function latinToCyrillicTokens(text, options = {}) {
       source: text.slice(lastIndex),
       text: text.slice(lastIndex),
       alternatives: [],
+      autoFixed: false,
     });
   }
 
-  // Context-aware harmony pass for particles: uu, ruu, luu, yu
+  // Context-aware harmony pass for particles: uu, ruu, luu
   let lastCyrillicWord = "";
   for (const token of tokens) {
     if (token.type !== "word") {
@@ -577,7 +769,6 @@ export function cyrillicToLatin(text, options = {}) {
 
     if (char === lower) return mapped;
 
-    // Check if the surrounding word is ALL CAPS
     const nextChar = fullStr[offset + 1] || "";
     const prevChar = fullStr[offset - 1] || "";
     const isAllCapsContext =
@@ -600,6 +791,7 @@ export function cyrillicToLatinTokens(text, options = {}) {
       source: text,
       text: cyrillicToLatin(text, options),
       alternatives: [],
+      autoFixed: false,
     },
   ];
 }

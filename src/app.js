@@ -22,6 +22,8 @@ const inputLabel = document.getElementById("inputLabel");
 const outputLabel = document.getElementById("outputLabel");
 const quickKeys = document.getElementById("quickKeys");
 
+const typoFixWrap = document.getElementById("typoFixWrap");
+const typoFixToggle = document.getElementById("typoFixToggle");
 const shorthandWrap = document.getElementById("shorthandWrap");
 const shorthandToggle = document.getElementById("shorthandToggle");
 const plainAsciiWrap = document.getElementById("plainAsciiWrap");
@@ -224,6 +226,7 @@ function convertAndRender() {
   if (state.direction === "latin-to-cyrillic") {
     state.tokens = latinToCyrillicTokens(text, {
       shorthand: shorthandToggle.checked,
+      fixTypos: typoFixToggle.checked,
     });
   } else {
     state.tokens = cyrillicToLatinTokens(text, {
@@ -233,6 +236,7 @@ function convertAndRender() {
 
   // Re-apply manual overrides if token index + source still match
   let hasAmbiguous = false;
+  let fixedCount = 0;
   state.tokens.forEach((token, idx) => {
     const key = `${idx}:${token.source}`;
     const savedPick = state.selectedOverrides.get(key);
@@ -242,9 +246,20 @@ function convertAndRender() {
     if (token.type === "word" && token.alternatives.length > 1) {
       hasAmbiguous = true;
     }
+    if (token.autoFixed) {
+      fixedCount += 1;
+    }
   });
 
-  variantHint.hidden = !hasAmbiguous;
+  if (fixedCount > 0) {
+    variantHint.textContent = `Fixed ${fixedCount} ${fixedCount === 1 ? "typo" : "typos"} · click to change`;
+    variantHint.hidden = false;
+  } else if (hasAmbiguous) {
+    variantHint.textContent = "Click underlined words for ө/ү";
+    variantHint.hidden = false;
+  } else {
+    variantHint.hidden = true;
+  }
   renderOutputTokens();
 }
 
@@ -259,7 +274,9 @@ function renderOutputTokens() {
       span.textContent = token.text;
       span.tabIndex = 0;
       span.role = "button";
-      span.title = `Variants: ${token.alternatives.join(" / ")}`;
+      span.title = token.autoFixed
+        ? `Auto-fixed from "${token.source}" · Click to pick: ${token.alternatives.join(" / ")}`
+        : `Variants: ${token.alternatives.join(" / ")}`;
       span.dataset.tokenIndex = String(idx);
 
       span.addEventListener("click", (e) => {
@@ -369,6 +386,7 @@ function setDirection(newDirection, carryOutput = true) {
   inputLabel.textContent = isL2C ? "Latin Input" : "Cyrillic Input";
   outputLabel.textContent = isL2C ? "Cyrillic Output" : "Latin Output";
   quickKeys.hidden = !isL2C;
+  typoFixWrap.hidden = !isL2C;
   shorthandWrap.hidden = !isL2C;
   plainAsciiWrap.hidden = isL2C;
 
@@ -509,6 +527,7 @@ exampleChips.addEventListener("click", (e) => {
 
 // Live input & option listeners
 sourceInput.addEventListener("input", convertAndRender);
+typoFixToggle.addEventListener("change", convertAndRender);
 shorthandToggle.addEventListener("change", convertAndRender);
 plainAsciiToggle.addEventListener("change", convertAndRender);
 

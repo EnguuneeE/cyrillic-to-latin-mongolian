@@ -91,3 +91,30 @@ test("supports reverse Cyrillic -> Latin transliteration", () => {
     "Bi mongol hun"
   );
 });
+
+test("auto-fixes common Mongolian typos and keeps literal fallback", () => {
+  assert.equal(latinToCyrillic("bayarlaa"), "баярлалаа");
+  assert.equal(latinToCyrillic("Bayarlaa, medku bna shdee!"), "Баярлалаа, мэдэхгүй байна шүү дээ!");
+  assert.equal(latinToCyrillic("uuchlara, onoodr margash"), "уучлаарай, өнөөдөр маргааш");
+  assert.equal(latinToCyrillic("sainuu bolku bgaa"), "сайн уу болохгүй байгаа");
+
+  // Keeps literal fallback as clickable alternative
+  const tokens = latinToCyrillicTokens("bayarlaa");
+  assert.equal(tokens[0].autoFixed, true);
+  assert.deepEqual(tokens[0].alternatives, ["баярлалаа", "баярлаа"]);
+
+  // Respects fixTypos: false
+  assert.equal(latinToCyrillic("bayarlaa", { fixTypos: false }), "баярлаа");
+});
+
+test("auto-fixes chat 'v' used as 'ү', stretched letters, and 1-edit typos", () => {
+  assert.equal(latinToCyrillic("hvvhed"), "хүүхэд");
+  assert.equal(latinToCyrillic("medehgvi"), "мэдэхгүй");
+  assert.equal(latinToCyrillic("shvv"), "шүү");
+  assert.equal(latinToCyrillic("bayarlalaaaa"), "баярлалаа");
+  assert.equal(latinToCyrillic("monglo"), "монгол");
+  assert.equal(latinToCyrillic("amjlit"), "амжилт");
+  assert.equal(latinToCyrillic("ulaanbaatr"), "улаанбаатар");
+  // Real 'в' words stay intact
+  assert.equal(latinToCyrillic("yavah avah davaa"), "явах авах даваа");
+});
